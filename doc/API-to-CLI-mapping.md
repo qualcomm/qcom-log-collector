@@ -1,7 +1,8 @@
 # QLC API-to-CLI mapping
 
 This document maps the `qlc` command-line behavior to the public APIs exported
-by `DiagLoggerLib`.
+by the `DiagLogger.dll` built from the
+`QUTS-22577-diaglogger-create-lib-and-export-header` branch.
 
 The public DLL surface is provided by `src/exports/diag_logger.h`,
 `src/exports/device_discovery.h`, and `src/exports/Definitions.h`.

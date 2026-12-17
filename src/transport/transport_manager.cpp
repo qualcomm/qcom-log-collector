@@ -762,6 +762,15 @@ std::string TransportManager::resolve_device_name(const std::string& short_name)
                        "\" to \"" + dev.description + "\"", true);
             return dev.description;
         }
+        // short_name can also be a known device's bare description plus an
+        // appended stream suffix (e.g. Qdss's trace_device_name() appending
+        // "\TRACE"). That is already fully correct and intentional — not an
+        // unresolved name — so pass it through unchanged without warning.
+        // The subsequent open attempt (and its own success/failure log) is
+        // the real signal here, so there is nothing worth logging yet.
+        if (!dev.description.empty() && short_name.rfind(dev.description, 0) == 0) {
+            return short_name;
+        }
     }
 
     CFLOG_WARNING("TransportManager: Warning: \"" + short_name +

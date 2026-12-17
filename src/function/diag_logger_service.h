@@ -124,6 +124,12 @@ public:
     /// time. A brief drop is given a chance to recover before this fails.
     void validate_diag_state(std::chrono::milliseconds timeout = std::chrono::seconds(5)) const;
 
+    /// Send a command and wait for its paired response. Forwards to
+    /// Diag::send_and_wait(), which applies the active framing, records TX to
+    /// the port trace, and pairs the reply. Returns the decoded response
+    /// payload, or empty on timeout / shutdown.
+    ByteBuffer send_command(const ByteBuffer& payload, uint32_t timeout_ms = 0);
+
 private:
     /// Print the end-of-session counters and output file paths. Called once
     /// from stop().
@@ -240,12 +246,6 @@ private:
     std::mutex qshrink_rx_mutex_;
     std::condition_variable qshrink_rx_cv_;
     std::atomic<bool> qshrink_capturing_{false};
-
-    // Send a command and wait for its paired response. Forwards to
-    // Diag::send_and_wait(), which applies the active framing, records TX to
-    // the port trace, and pairs the reply. Returns the decoded response
-    // payload, or empty on timeout / shutdown.
-    ByteBuffer send_command(const ByteBuffer& payload, uint32_t timeout_ms = 0);
 
     // Device setup performed once the port is open and Diag's handshake
     // (loopback, STATUS, Non-HDLC switch) has passed: device info for the

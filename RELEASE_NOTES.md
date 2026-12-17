@@ -1,5 +1,92 @@
 # qlc Release Notes
 
+## v1.2.4
+
+### Overview
+
+This release streamlines the single-device C API and improves capture
+reliability during device disconnects and ADPL startup.
+
+### Changes
+
+- **Simplified C API lifecycle** — device discovery and monitor startup are
+  managed by `qlc_start_logging()`, and monitoring is stopped with
+  `qlc_stop_logging()`. Explicit monitor-control and device-enumeration
+  functions are no longer part of the public API.
+
+### Fixes
+
+- Fixes logging sessions stopping immediately after a DIAG device disconnect.
+- Fixes ADPL startup so a closed port is opened before waiting for it to become
+  ready.
+
+---
+
+## v1.2.3
+
+### Overview
+
+This release expands the C API, adds raw diagnostic command support for live
+logging, and improves QDSS startup, device discovery, and logging stability.
+
+### New Features
+
+- **Raw diagnostic commands** — the CLI accepts repeatable
+  `--send-diag-command` options and sends the specified byte sequences after
+  device setup when a live logging session starts. The C++ and C APIs also
+  provide raw diagnostic command pass-through functions.
+- **Expanded C API** — adds explicit device-monitor controls and device
+  enumeration, simplifies the logging interface, and supports QDSS and ADPL
+  capture with automatic port resolution.
+
+### Improvements and Fixes
+
+- Fixes a QDSS receive-thread startup race that could drop the first trace data.
+- Avoids misleading device-discovery warnings for suffixed device names.
+- Ensures the CFG command is sent during the device handshake.
+- Reduces QShrink logging noise and resolves ADPL build warnings.
+
+---
+
+## v1.2.2
+
+### Overview
+
+This release adds a C interface for DiagLoggerLib, improves QDSS and ADPL
+capture, and hardens device discovery and QDS port handling. Diagnostic trace
+files use the `.diag` extension, and prebuilt packages are available for Linux
+x64, Windows x64, and Windows ARM64.
+
+### New Features
+
+- **C API** — DiagLoggerLib now exports an `extern "C"` interface alongside
+  its C++ API, enabling integration with C-based host tools.
+- **QDSS and ADPL binary output** — adds binary writers for QDSS and ADPL,
+  including ADPL log codes `0x11EB` and `0x1951`.
+- **Capture reporting and recovery** — improves QDSS recovery and reports
+  capture statistics, including packet and byte counts, frame errors, and
+  output file details.
+- **QShrink4 downloads** — downloads device hash files through QLC to support
+  diagnostic message decoding.
+
+### Changes
+
+- Diagnostic trace output now uses `.diag` instead of `.ptrace`.
+- Composite devices are presented in a two-level device/protocol hierarchy.
+- The device-list API and host-tool bridge are updated, with improvements to
+  command output.
+- QDS port lifecycle handling is hardened, and QDSS port detection and file
+  output are improved.
+- Binary packages are provided for Linux x64, Windows x64, and Windows ARM64.
+
+### Fixes
+
+- Suppresses the `ReadFromDevice` error reported after graceful shutdown.
+- Fixes Visual Studio project paths for the file writer and addresses QLC
+  writer build and test issues.
+
+---
+
 ## v1.2.1
 
 > **Note:** This version requires user space driver 1.0.2.2 (Windows) or
@@ -37,7 +124,7 @@ recovery to QDSS, and changes the capture file extension from `.ptrace` to
 ### Changes
 
 - **Capture file extension is now `.diag`** (was `.ptrace`). Capture files are
-  named `qlc_<timestamp>_<...>_PID_<pid>_<index>.diag` (QUTS-22534).
+  named `qlc_<timestamp>_<...>_PID_<pid>_<index>.diag`.
 - **`--qdss` renamed to `--enable-qdss`** for consistency with `--enable-adpl`.
 - QDSS `.bin` output file naming and default location corrected.
 - QDSS port/interface detection and port-open handling improved.

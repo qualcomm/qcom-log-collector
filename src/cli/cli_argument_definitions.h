@@ -54,12 +54,6 @@ public:
     static const std::vector<CommandDefinition>& get_command_definitions();
     static const ArgumentDefinition* get_argument_definition(const std::string& name);
     static const CommandDefinition* get_command_definition(const std::string& name);
-
-private:
-    static std::map<std::string, ArgumentDefinition> argument_definitions_;
-    static std::vector<CommandDefinition> command_definitions_;
-    static bool initialized_;
-    static void initialize();
 };
 
 } // namespace QC

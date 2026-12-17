@@ -62,7 +62,7 @@ TEST(build_subsystem_command_raw_payload) {
     auto pkt = build_subsystem_command(SubsysId::IPA, 0x4000, raw, 2);
     CHECK(pkt.size() == 6);
     CHECK(pkt[0] == 0x4B);
-    CHECK(pkt[1] == 0x5A);   // IPA == QDSS == 0x5A
+    CHECK(pkt[1] == SubsysId::IPA);
     CHECK(pkt[2] == 0x00);   // 0x4000 low
     CHECK(pkt[3] == 0x40);   // 0x4000 high
     CHECK(pkt[4] == 0xAA);

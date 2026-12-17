@@ -8,6 +8,8 @@
 
 #include "exports/diag_logger.h"
 #include "function/diag_logger_service.h"
+#include "protocol/qdss/qdss.h"
+#include "protocol/adpl/adpl.h"
 
 namespace QC {
 
@@ -118,6 +120,27 @@ bool DiagLogger::is_running() const {
 
 DiagStats DiagLogger::stats() const {
     return impl_->stats();
+}
+
+ByteBuffer DiagLogger::send_diag_command(const ByteBuffer& payload, uint32_t timeout_ms) {
+    return impl_->send_command(payload, timeout_ms);
+}
+
+std::string DiagLogger::diag_output_path() const {
+    const auto& protocol = impl_->get_protocol(PROT_DIAG);
+    return protocol ? protocol->ptrace_path() : std::string();
+}
+
+std::string DiagLogger::qdss_output_path() const {
+    const auto& protocol = impl_->get_protocol(PROT_QDSS);
+    if (!protocol) return std::string();
+    return static_cast<Qdss*>(protocol.get())->output_file();
+}
+
+std::string DiagLogger::adpl_output_path() const {
+    const auto& protocol = impl_->get_protocol(PROT_ADPL);
+    if (!protocol) return std::string();
+    return static_cast<Adpl*>(protocol.get())->output_file();
 }
 
 } // namespace QC

@@ -12,6 +12,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <csignal>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <exception>
@@ -30,6 +31,7 @@
 #include "cli/cli_help.h"
 #include "exports/device_discovery.h"
 #include "exports/diag_logger.h"
+#include "types.h"
 #include "version.h"
 
 static std::atomic<bool> g_should_stop{false};
@@ -44,6 +46,18 @@ static std::atomic<bool> g_start_dispatch_enabled{false};
 static QC::DeviceDiscovery* g_discovery = nullptr;
 
 static bool wait_protocols_ready(std::chrono::milliseconds wait_time);
+
+// Format a command/response buffer as space-separated hex bytes for
+// --send-diag-command TX/RX logging.
+static std::string hex_dump(const QC::ByteBuffer& buf) {
+    std::string hex;
+    for (size_t i = 0; i < buf.size(); ++i) {
+        char byte[4];
+        snprintf(byte, sizeof(byte), "%02x ", buf[i]);
+        hex += byte;
+    }
+    return hex;
+}
 
 static void start_diaglogger() {
     if (!wait_protocols_ready(std::chrono::seconds(30))) {
@@ -349,6 +363,20 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Convert every --send-diag-command value to raw bytes up front, before any
+    // device connection is attempted, so malformed input is reported
+    // immediately (same style as validate_collect_log_options).
+    std::vector<QC::ByteBuffer> diag_commands;
+    try {
+        for (const auto& raw : opts.send_diag_command_raw) {
+            diag_commands.push_back(QC::CliParser::parse_byte_tokens(raw));
+        }
+    } catch (const std::invalid_argument& e) {
+        CLOG_ERROR(std::string("Error: ") + e.what());
+        CLOG_INFO("\nUse --help for usage information.");
+        return 1;
+    }
+
     if (opts.command == QC::CommandType::HELP) {
         CLOG_INFO(QC::CliHelp::generate_help(argv[0]));
         return 0;
@@ -562,6 +590,21 @@ int main(int argc, char* argv[]) {
         logger_exit_code = 1;
     } else {
         g_logging_active.store(true);
+
+        // Fire every --send-diag-command command once, in order, now that device
+        // setup (CFG masks, QDSS/ADPL enable) has completed. Not resent on a
+        // later reconnect/recovery. A timeout or error response on one
+        // command is logged and does not stop the sequence or the session.
+        for (size_t i = 0; i < diag_commands.size(); ++i) {
+            const auto& payload = diag_commands[i];
+            CFLOG_INFO("send-diag-command[" + std::to_string(i) + "] TX: " + hex_dump(payload), true);
+            QC::ByteBuffer resp = logger->send_diag_command(payload);
+            if (resp.empty()) {
+                CFLOG_WARNING("send-diag-command[" + std::to_string(i) + "] RX: timeout / no response", true);
+            } else {
+                CFLOG_INFO("send-diag-command[" + std::to_string(i) + "] RX: " + hex_dump(resp), true);
+            }
+        }
 
         // Keep the session alive in main so the startup thread is limited to
         // opening and starting DiagLogger. stop() remains able to exchange

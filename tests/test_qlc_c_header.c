@@ -6,9 +6,8 @@
 #include <assert.h>
 
 int main(void) {
-    QlcDiagLoggerConfig config;
-    qlc_diag_logger_config_init(&config);
-    assert(qlc_abi_version() == QLC_C_ABI_VERSION);
-    assert(config.baud_rate == 115200u);
+    QlcDiagLoggerConfig config = {0};
+    assert(qlc_version() == QLC_C_ABI_VERSION);
+    assert(qlc_start_logging(&config) == QLC_STATUS_INVALID_ARGUMENT);
     return 0;
 }

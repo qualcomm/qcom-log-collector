@@ -19,13 +19,14 @@ for later analysis.
 4. [Finding your device](#finding-your-device)
 5. [Quick start](#quick-start)
 6. [Command-line options](#command-line-options)
-7. [CFG configuration files](#cfg-configuration-files)
-8. [Output files](#output-files)
-9. [ADPL Logging](#adpl-logging)
-10. [How it works](#how-it-works)
-11. [Stopping a capture](#stopping-a-capture)
-12. [Troubleshooting](#troubleshooting)
-13. [Getting more detail (verbose mode)](#getting-more-detail-verbose-mode)
+7. [Sending raw diag commands](#sending-raw-diag-commands)
+8. [CFG configuration files](#cfg-configuration-files)
+9. [Output files](#output-files)
+10. [ADPL Logging](#adpl-logging)
+11. [How it works](#how-it-works)
+12. [Stopping a capture](#stopping-a-capture)
+13. [Troubleshooting](#troubleshooting)
+14. [Getting more detail (verbose mode)](#getting-more-detail-verbose-mode)
 
 ---
 
@@ -216,6 +217,7 @@ required.
 | `--enable-adpl` | off | Also capture ADPL data-path logs to a `.adplvX` file (see [ADPL Logging](#adpl-logging)). |
 | `--no-recovery` | recovery on | Disable automatic reboot/disconnect recovery. |
 | `--recovery-timeout=<seconds>` | `120` | Max time to wait for the device to come back during recovery. |
+| `--send-diag-command=<bytes>` | — | Send a raw diag command once the live session starts (repeatable; see [Sending raw diag commands](#sending-raw-diag-commands)). |
 
 > **Note:** Provide exactly one duration option; for an effectively "unlimited"
 > run, pass a large value (e.g. `--duration-hours=24`) and stop manually with
@@ -225,6 +227,29 @@ required.
 > `--devices` to confirm one is listed. The QDSS capture is written alongside the
 > `.diag` file in the `--out` directory as
 > `qlc_qdss_<timestamp>__PID_<pid>.bin`.
+
+---
+
+## Sending raw diag commands
+
+`--send-diag-command=<bytes>` sends a raw, already-assembled diag command once the
+live session starts — after device setup (CFG masks, QDSS/ADPL enable) has
+completed — and waits for its paired response using the same framing/timeout
+handling as every other command.
+
+```bash
+qlc --collect-log --cfg=masks.cfg --device="Qualcomm USB Composite Device 90DB (0003)" --duration=60 --send-diag-command="0x60 0x00 0x00"
+```
+
+- Byte tokens are space-separated and may be hex (`0x60`) or decimal (`96`);
+  each must be in the range 0-255.
+- Pass `--send-diag-command` multiple times to send several commands; they are sent
+  once, in the order given, and are **not** resent on a later
+  reconnect/recovery.
+- A timeout or error response on one command is logged and does not stop the
+  sequence or the capture session.
+- TX/RX bytes for each command are logged (visible with `--verbose`, or always
+  at info level).
 
 ---
 

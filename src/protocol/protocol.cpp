@@ -120,10 +120,34 @@ void Protocol::start_io_threads() {
         return;
     }
     io_running_.store(true);
+    // Fresh promise every call: a satisfied std::promise cannot be reused,
+    // and a reconnect runs start_io_threads() again after a prior
+    // stop_io_threads().
+    rx_started_ = std::promise<void>();
+    std::future<void> rx_started_future = rx_started_.get_future();
+
     tx_thread_ = std::thread(&Protocol::tx_loop, this);
     rx_thread_ = std::thread(&Protocol::rx_loop, this);
     receiver_thread_ = std::thread([this] { receiver_loop(); });
     dispatcher_thread_ = std::thread([this] { dispatcher_loop(); });
+
+    // Block until rx_loop() has actually started running on its own thread
+    // (not just until std::thread's constructor returns — thread creation
+    // and OS scheduling of the new thread are two different events). Callers
+    // of lifecycle_open() may send device commands the instant it returns;
+    // for protocols like Qdss where the device starts streaming the moment
+    // it is enabled, returning before the RX pump is truly reading would
+    // silently drop that first burst with no error anywhere.
+    //
+    // Bounded: if the RX thread somehow never checks in (thread-pool
+    // starvation, resource exhaustion), proceed anyway rather than hang
+    // lifecycle_open() forever — the caller's own wait_ready()/handshake
+    // timeout is the backstop for a port that truly never comes up.
+    if (rx_started_future.wait_for(std::chrono::milliseconds(RX_LOOP_START_TIMEOUT_MS))
+        == std::future_status::timeout) {
+        FLOG_WARNING("Protocol: RX thread did not confirm start within "
+                     + std::to_string(RX_LOOP_START_TIMEOUT_MS) + " ms; proceeding anyway");
+    }
 }
 
 void Protocol::stop_io_threads() {
@@ -223,6 +247,11 @@ ByteBuffer Protocol::next_rx(uint32_t timeout_ms) {
 
 void Protocol::rx_loop() {
     std::vector<uint8_t> buf(IO_RX_BUFFER_SIZE);
+
+    // Signal start_io_threads() that this thread is actually running, before
+    // doing anything else — in particular before the first transport_->read(),
+    // which can block for IO_RX_READ_TIMEOUT_MS.
+    rx_started_.set_value();
 
     while (io_running_.load()) {
         // Port must exist and be available, or the RX loop ends.

@@ -169,6 +169,7 @@ protected:
 
     static constexpr size_t   IO_RX_BUFFER_SIZE     = 128 * 1024;
     static constexpr uint32_t IO_RX_READ_TIMEOUT_MS = 100;
+    static constexpr uint32_t RX_LOOP_START_TIMEOUT_MS = 2000;
 
     // Port trace (opened/closed automatically by lifecycle_open/close;
     // written from tx_loop/rx_loop when enabled).
@@ -307,6 +308,15 @@ private:
     std::queue<ByteBuffer> rx_queue_;
     std::mutex rx_mutex_;
     std::condition_variable rx_cv_;
+
+    // One-shot signal: rx_loop() fulfills this the moment it actually starts
+    // running, not just once std::thread's constructor returns. A subclass
+    // (e.g. Qdss) sends device enable commands the instant lifecycle_open()
+    // returns, and some devices start streaming the moment they are enabled
+    // — start_io_threads() waits on this future so that burst is never
+    // raced against OS thread-scheduling latency. Replaced with a fresh
+    // promise on every start_io_threads() call (see there).
+    std::promise<void> rx_started_;
 
     // Raw write pump: drains tx_queue_ onto the wire.
     void tx_loop();

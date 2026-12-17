@@ -13,8 +13,8 @@ Conventions observed and enforced across the codebase.
 | Item | Convention |
 |------|-----------|
 | File names | `snake_case.cpp`, `snake_case.h` |
-| License header | `SPDX-License-Identifier: BSD 3-Clause Clear License` on first line |
-| Copyright | `// Copyright 2024 Qualcomm Innovation Center, Inc.` |
+| Copyright | `// Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.` on first line |
+| License header | `// SPDX-License-Identifier: BSD 3-Clause Clear License` |
 | Include guards | `#ifndef QC_<FILENAME>_H` / `#define` / `#endif` (no `#pragma once`) |
 | Include order | System headers first, then project headers |
 | Namespace | All code in `namespace diaglogger { }` |

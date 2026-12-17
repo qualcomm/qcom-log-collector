@@ -85,9 +85,13 @@ add_executable(test_qlc_c_header test_qlc_c_header.c)
 target_link_libraries(test_qlc_c_header PRIVATE test_objects ${PLATFORM_LIBS})
 add_test(NAME qlc_c_header_tests COMMAND test_qlc_c_header)
 
-# Verify the exported C ABI through the shared library target itself.
+# Load the shared library at runtime so this pure C consumer does not link to it.
 add_executable(test_qlc_c_api_shared test_qlc_c_api_shared.c)
-target_link_libraries(test_qlc_c_api_shared PRIVATE DiagLoggerLibShared)
+target_include_directories(test_qlc_c_api_shared PRIVATE ${PROJECT_SOURCE_DIR}/src)
+if(CMAKE_DL_LIBS)
+    target_link_libraries(test_qlc_c_api_shared PRIVATE ${CMAKE_DL_LIBS})
+endif()
+add_dependencies(test_qlc_c_api_shared DiagLoggerLibShared)
 set_target_properties(test_qlc_c_api_shared PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${DYNAMIC_LIBRARY_OUTPUT_DIRECTORY}
 )
@@ -96,15 +100,8 @@ if(UNIX)
         BUILD_RPATH ${DYNAMIC_LIBRARY_OUTPUT_DIRECTORY}
     )
 endif()
-add_test(NAME qlc_c_api_shared_tests COMMAND test_qlc_c_api_shared)
-
-# Optional live hardware diagnostic for the exported discovery ABI. This is
-# intentionally not part of the normal ctest suite because it requires a
-# connected Qualcomm device.
-add_executable(test_qlc_discovery_live test_qlc_discovery_live.cpp)
-target_link_libraries(test_qlc_discovery_live PRIVATE DiagLoggerLibShared)
-set_target_properties(test_qlc_discovery_live PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${DYNAMIC_LIBRARY_OUTPUT_DIRECTORY}
+add_test(NAME qlc_c_api_shared_tests
+    COMMAND test_qlc_c_api_shared $<TARGET_FILE:DiagLoggerLibShared>
 )
 
 # Protocol lifecycle cancellation without attached hardware.
@@ -112,6 +109,15 @@ add_executable(test_protocol_lifecycle test_protocol_lifecycle.cpp)
 target_link_libraries(test_protocol_lifecycle PRIVATE test_objects ${PLATFORM_LIBS})
 add_test(NAME protocol_lifecycle_tests COMMAND test_protocol_lifecycle)
 set_tests_properties(protocol_lifecycle_tests PROPERTIES TIMEOUT 30)
+
+# CLI argument parsing tests (byte-token parser + multi-flag accumulation)
+add_executable(test_cli_parser
+    test_cli_parser.cpp
+    ${PROJECT_SOURCE_DIR}/src/cli/cli_parser.cpp
+    ${PROJECT_SOURCE_DIR}/src/cli/cli_argument_definitions.cpp
+)
+target_include_directories(test_cli_parser PRIVATE ${PROJECT_INCLUDE_DIRS})
+add_test(NAME cli_parser_tests COMMAND test_cli_parser)
 
 # Exercise Windows QDS boundaries without attached hardware.
 if(WIN32)

@@ -116,7 +116,7 @@ _QC_DEV_ITEM::_QC_DEV_ITEM(const QC_DEV_ITEM& other) {
     {
         DevDetails = nullptr;
     }
-
+    
 };
 
 void _QC_DEV_ITEM::reset()
@@ -132,7 +132,7 @@ void _QC_DEV_ITEM::reset()
     Context = nullptr;
     UserContext = nullptr;
 
-
+    
     CbParams.DevDetails.reset();  // ensure unique_ptr is released
     CbParams = CB_PARAMS{};
 
@@ -531,7 +531,7 @@ namespace QcDevice
             }
          }
          NotifyStore = new(std::nothrow) QC_NOTIFICATION_STORE[512];
-         if (NotifyStore == nullptr)
+         if (NotifyStore == nullptr) 
          {
             QCD_Printf(Info, "Failed to allocate memory for QC_NOTIFICATION_STORE array.");
          }
@@ -542,7 +542,7 @@ namespace QcDevice
                InsertTailList(&NotifyFreeList, &(NotifyStore[i].List));
             }
          }
-
+         
       }  // InitializeLists
 
       VOID CleanupList(PLIST_ENTRY ItemList)
@@ -689,7 +689,7 @@ namespace QcDevice
                      if (pArrival->DevDetails) {
                          pArrival->CbParams.DevDetails = std::make_unique<DevDetailsMap>(*(pArrival->DevDetails));
                      }
-
+                     
                      if (CallerContext != NULL)
                      {
                         pArrival->UserContext = CallerContext;
@@ -731,7 +731,7 @@ namespace QcDevice
             {
                pActive = CONTAINING_RECORD(peekActive, QC_DEV_ITEM, List);
                peekActive = peekActive->Flink;
-
+               
                //EUD devices must be taken care in its own function and not in this
                if (pActive->Info.Type == QC_DEV_TYPE_EUD)
                {
@@ -765,7 +765,7 @@ namespace QcDevice
                         if (pActive->DevDetails) {
                             pActive->CbParams.DevDetails = std::make_unique<DevDetailsMap>(*(pActive->DevDetails));
                         }
-
+                       
 
                         if (CallerContext != NULL)
                         {
@@ -790,7 +790,7 @@ namespace QcDevice
                          pDevice = nullptr;
                      }
                      pDevice = new(std::nothrow) QC_DEV_ITEM(*pActive);
-                     if (pDevice != nullptr)
+                     if (pDevice != nullptr) 
                      {
                         InsertTailList(&(storeBranch->DevItemChain), &pDevice->List);
 					         QCD_Printf(Debug, "<%ws> storing departure in DevItemChain HWID [%ws]\n", pArrival->DevDesc, pArrival->HwId);
@@ -902,7 +902,7 @@ namespace QcDevice
                      if (devItem->DevDetails) {
                          devItem->CbParams.DevDetails = std::make_unique<DevDetailsMap>(*(devItem->DevDetails));
                      }
-
+                     
                      QCD_Printf(Info, "DEPARTURE: <%ws>\n", (PWCHAR)devItem->DevDesc);
 
                      if (CallerContext != NULL)
@@ -920,7 +920,7 @@ namespace QcDevice
                      QCD_Printf(Debug, "===>>>   HWID [%ws]\n", devItem->HwId);
                   }
                }
-
+              
                delete devItem;
             }
             EnterCriticalSection(&notifyLock);
@@ -999,7 +999,7 @@ namespace QcDevice
                      devItem->CbParams.HwId = (PWCHAR)devItem->HwId;
                      devItem->CbParams.ParentDev = (PWCHAR)devItem->ParentDev;
                      devItem->CbParams.Flag = (((ULONG)devItem->Info.Type << 8) | (ULONG)devItem->Info.IsQCDriver);
-
+                     
                      if (devItem->DevDetails) 
 					 { 
                          devItem->CbParams.DevDetails = std::make_unique<DevDetailsMap>(*(devItem->DevDetails));
@@ -3225,7 +3225,7 @@ QCDEVLIB_API VOID QcDevice::StartDeviceMonitor(VOID)
       {
          initialize_libusb();
       }
-
+      
       InitializeCriticalSection(&eudQueueLock_);
       QcEud_LoadLib();
       hMonitorThread = ::CreateThread(NULL, 0, RunDevMonitor, NULL, 0, &tid);
