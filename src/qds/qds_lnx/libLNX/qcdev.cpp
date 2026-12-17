@@ -1,15 +1,5 @@
 // Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 // SPDX-License-Identifier: BSD 3-Clause Clear License
-/*
-* Copyright (c) 2022 Qualcomm Technologies, Inc.  All Rights Reserved.
-
- * Qualcomm Technologies Proprietary and Confidential.
-
- *
-
- * Not a Contribution.
- */
- 
  /*
  * Copyright (c) 2017-2019 Cisco and/or its affiliates.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -176,7 +166,7 @@ static void EudDeviceChangeCb(const EUD_DEVICE_INFO *info)
             QCDEV_LOG_INFO("EUD ARRIVAL (immediate): %s SerNumMsm=%s\n",
                            info->device_name, corrSerNumMsm);
             qcdevCtx.mCallback(&cbp, &ctx);
-            delete [] cbp.SerNumMsm;
+            delete [] cbp.SerNumMsm; 
             cbp.SerNumMsm = NULL;
 
             /* Add EUD device to the device list so GetDeviceList can report it */
@@ -241,7 +231,7 @@ static void EudDeviceChangeCb(const EUD_DEVICE_INFO *info)
             QCDEV_LOG_INFO("EUD DEPARTURE: %s SerNumMsm=%s\n",
                            info->device_name, corrSerNumMsm);
             qcdevCtx.mCallback(&cbp, &ctx);
-            delete [] cbp.SerNumMsm;
+            delete [] cbp.SerNumMsm; 
             cbp.SerNumMsm = NULL;
         }
 
@@ -328,8 +318,8 @@ static void ProcessPendingEudArrivals(void)
                 QCDEV_LOG_INFO("EUD ARRIVAL (deferred, parent now present): %s SerNumMsm=%s\n",
                                cur->info.device_name, corrSerNumMsm);
                 qcdevCtx.mCallback(&cbp, &ctx);
-
-                delete [] cbp.SerNumMsm;
+                
+                delete [] cbp.SerNumMsm; 
                 cbp.SerNumMsm = NULL;
             }
 
@@ -884,7 +874,7 @@ static bool extractDevInfo(struct udev_device *device, PDeviceCtx pdeviceCtx)
             strncpy(pdeviceCtx->mDevParams.ParentDev, p, QCDEV_MAX_VALUE_NAME - 1);
             strncpy(pdeviceCtx->mDevParams.ParentLocationInfomation, p, QCDEV_MAX_VALUE_NAME - 1);
         }
-
+		   
 	   devp_tmp = udev_device_get_parent(device_parent);
 	   if (devp_tmp) {
 	       if (strcasecmp("pci",udev_device_get_subsystem(devp_tmp)) == 0) {
@@ -1772,11 +1762,11 @@ static void processAddDevice(struct udev_device *dev)
         pdeviceCtx->mCbParams.HwId = pdeviceCtx->mDevParams.HwId;
         pdeviceCtx->mCbParams.ParentDev = pdeviceCtx->mDevParams.ParentDev;
         pdeviceCtx->mCbParams.ParentLocationInfomation = pdeviceCtx->mDevParams.ParentLocationInfomation;
-
+        
         QCDEV_LOCK_MUTEX_AND_UNLOCK_ON_RETURN(&qcdevCtx.mListLock);
         if (pdeviceCtx->mDevParams.DevDetails != nullptr)
         {
-            pdeviceCtx->mCbParams.DevDetails = std::make_unique<DevDetailsMap>(*(pdeviceCtx->mDevParams.DevDetails));
+            pdeviceCtx->mCbParams.DevDetails = std::make_unique<DevDetailsMap>(*(pdeviceCtx->mDevParams.DevDetails)); 
         }
         refineDeviceHardwarePath(pdeviceCtx);
 
@@ -1876,7 +1866,7 @@ static void processRemoveDevice(struct udev_device *dev)
         {
             pdeviceCtx->mCbParams.DevDetails = std::make_unique<DevDetailsMap>(*(pdeviceCtx->mDevParams.DevDetails));
         }
-        else
+        else 
         {
             pdeviceCtx->mCbParams.DevDetails = nullptr;
         }
@@ -2142,7 +2132,7 @@ static void PushtoApplication(char *ipAddr, char* flag)
     }
     /* Notifies with the user callback*/
     qcdevCtx.mCallback(&(pdeviceCtx->mCbParams), &pdeviceCtx->mpUserContext);
-
+    
     delete pdeviceCtx;
     QCDEV_LOG_DBG("Out\n");
 }

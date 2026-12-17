@@ -74,13 +74,17 @@ class TestTransport : public QC::Transport {
     }
 
     void close() override {
-        std::lock_guard<std::mutex> lock(activity_.mutex);
-        activity_.closed_during_read = activity_.closed_during_read || activity_.read_in_progress;
+        std::unique_lock<std::mutex> lock(activity_.mutex);
         if (is_open()) {
             ++activity_.closes;
         }
+        // Set CLOSED state first to unblock any waiting read(), then check read_in_progress
         state_.store(QC::TransportState::CLOSED);
         activity_.cv.notify_all();
+        // Give the read thread a chance to see the state change and clear its flag
+        activity_.cv.wait_for(lock, std::chrono::milliseconds(100),
+                              [this] { return !activity_.read_in_progress; });
+        activity_.closed_during_read = activity_.closed_during_read || activity_.read_in_progress;
     }
 
     size_t write(const uint8_t* data, size_t size) override {
@@ -99,7 +103,7 @@ class TestTransport : public QC::Transport {
         activity_.cv.notify_all();
         if (activity_.block_read) {
             activity_.read_in_progress = true;
-            activity_.cv.wait_for(lock, 2s, [&] { return activity_.release_read; });
+            activity_.cv.wait_for(lock, 2s, [&] { return activity_.release_read || state_.load() == QC::TransportState::CLOSED; });
             activity_.read_in_progress = false;
             return 0;
         }

@@ -13,6 +13,7 @@
 #define QC_EXPORTS_DIAG_LOGGER_H
 
 #include "exports/Definitions.h"
+#include "types.h"
 
 #include <chrono>
 #include <cstdint>
@@ -126,6 +127,23 @@ public:
 
     /// Get current statistics.
     DiagStats stats() const;
+
+    /// Send a raw, already-assembled diag payload and wait for its paired
+    /// response, using the same framing/timeout handling as every other
+    /// command. timeout_ms=0 uses the configured default
+    /// (DiagLoggerConfig::command_timeout_ms). Returns empty on timeout, or if
+    /// the logging session is not currently running (i.e. before start()
+    /// succeeds or after stop()).
+    ByteBuffer send_diag_command(const ByteBuffer& payload, uint32_t timeout_ms = 0);
+
+    /// Get the DIAG ptrace output file path. Returns empty string if not available.
+    std::string diag_output_path() const;
+
+    /// Get the QDSS output file path. Returns empty string if QDSS is not enabled or not available.
+    std::string qdss_output_path() const;
+
+    /// Get the ADPL output file path. Returns empty string if ADPL is not enabled or not available.
+    std::string adpl_output_path() const;
 
 private:
     std::unique_ptr<DiagLoggerService> impl_;

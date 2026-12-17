@@ -1,6 +1,7 @@
 // Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 // SPDX-License-Identifier: BSD 3-Clause Clear License
 
+#include <sstream>
 #include <stdexcept>
 
 #include "cli_argument_definitions.h"
@@ -41,6 +42,47 @@ void CliParser::validate_collect_log_options(const CliOptions& opts) {
         throw std::invalid_argument(
             "Missing required option: --duration=<sec>, --duration-minutes=<N>, or --duration-hours=<N>");
     }
+}
+
+ByteBuffer CliParser::parse_byte_tokens(const std::string& value) {
+    std::istringstream iss(value);
+    std::string token;
+    ByteBuffer bytes;
+
+    while (iss >> token) {
+        bool is_hex = token.size() >= 2 && token[0] == '0' && (token[1] == 'x' || token[1] == 'X');
+        std::string digits = is_hex ? token.substr(2) : token;
+        int base = is_hex ? 16 : 10;
+
+        long parsed = 0;
+        size_t pos = 0;
+        bool ok = true;
+
+        try {
+            parsed = std::stol(digits, &pos, base);
+        } catch (const std::exception&) {
+            ok = false;
+        }
+
+        if (!ok || pos != digits.size() || digits.empty()) {
+            throw std::invalid_argument(
+                "Invalid byte token \"" + token + "\" in --send-diag-command=\"" + value + "\"");
+        }
+
+        if (parsed < 0 || parsed > 255) {
+            throw std::invalid_argument(
+                "Byte token \"" + token + "\" in --send-diag-command=\"" + value +
+                "\" is out of range (must be 0-255)");
+        }
+
+        bytes.push_back(static_cast<uint8_t>(parsed));
+    }
+
+    if (bytes.empty()) {
+        throw std::invalid_argument("--send-diag-command=\"" + value + "\" contains no byte tokens");
+    }
+
+    return bytes;
 }
 
 CliOptions CliParser::parse(int argc, char* argv[]) {

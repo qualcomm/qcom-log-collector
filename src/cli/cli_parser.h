@@ -10,12 +10,21 @@
 #include <vector>
 
 #include "cli_options.h"
+#include "types.h"
 
 namespace QC {
 
 class CliParser {
 public:
     static CliOptions parse(int argc, char* argv[]);
+
+    /// Parse a --send-diag-command value into its raw bytes. Splits on whitespace;
+    /// each token starting with "0x"/"0X" is parsed as hex, everything else
+    /// as decimal. Every token must resolve to 0-255. Throws
+    /// std::invalid_argument (naming the bad token and the full input) on any
+    /// malformed token, an out-of-range value, or an empty/all-whitespace
+    /// input.
+    static ByteBuffer parse_byte_tokens(const std::string& value);
 
 private:
     struct ParsedArg {

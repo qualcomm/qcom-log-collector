@@ -5,15 +5,26 @@
 
 namespace QC {
 
-std::map<std::string, ArgumentDefinition> CliArgumentDefinitions::argument_definitions_;
-std::vector<CommandDefinition> CliArgumentDefinitions::command_definitions_;
-bool CliArgumentDefinitions::initialized_ = false;
+namespace {
 
-void CliArgumentDefinitions::initialize() {
-    if (initialized_) { return; }
+// NOTE: these builders are only ever invoked via the function-local statics
+// in the accessors below (Construct-On-First-Use idiom). That is deliberate:
+// a prior version of this file held the parsed command/argument tables as
+// CliArgumentDefinitions class-static data members, lazily populated by a
+// private initialize() method guarded by a "initialized_" bool. That pattern
+// is a Static Initialization Order Fiasco (SIOF) hazard: those class statics
+// (a std::map and a std::vector) require non-trivial dynamic initialization,
+// and their construction order relative to *other* translation units' own
+// dynamic initializers (e.g. global objects that run code during static init
+// and end up calling into this class before main() starts) is unspecified.
+// Access before construction is undefined behavior, and is reliably
+// reproducible as an access violation. Function-local statics avoid this
+// entirely: they are guaranteed to be initialized exactly once, on first
+// control flow through the declaration, regardless of global/static init
+// ordering.
 
-    // --- Command definitions ---
-    command_definitions_ = {
+std::vector<CommandDefinition> build_command_definitions() {
+    return {
         {
             "devices",
             "List connected QcDevice diag devices and exit",
@@ -26,14 +37,15 @@ void CliArgumentDefinitions::initialize() {
             "collect-log",
             "Collect diagnostic logs from a device",
             {"cfg", "device", "duration|duration-minutes|duration-hours"},
-            {"out", "baud", "verbose", "hdlc", "no-recovery", "recovery-timeout", "enable-qdss", "enable-adpl"},
+            {"out", "baud", "verbose", "hdlc", "no-recovery", "recovery-timeout", "enable-qdss", "enable-adpl", "send-diag-command"},
             "qlc --collect-log --cfg=mask.cfg --device=\"Qualcomm HS-USB\" --duration=60",
             CommandType::COLLECT_LOG
         }
     };
+}
 
-    // --- Argument definitions (options for commands) ---
-    argument_definitions_ = {
+std::map<std::string, ArgumentDefinition> build_argument_definitions() {
+    return {
         {"cfg", {
             "cfg",
             "Path to CFG mask configuration file",
@@ -195,34 +207,46 @@ void CliArgumentDefinitions::initialize() {
             [](CliOptions& opts, const std::string&) {
                 opts.enable_adpl = true;
             }
+        }},
+        {"send-diag-command", {
+            "send-diag-command",
+            "Send a raw diag command once the live session starts (repeatable; space-separated 0x hex or decimal byte tokens)",
+            ArgumentType::STRING,
+            ArgumentCategory::COLLECT_LOG_OPTIONS,
+            "",
+            false,
+            "--send-diag-command=\"0x60 0x00 0x00\"",
+            [](CliOptions& opts, const std::string& val) {
+                opts.send_diag_command_raw.push_back(val);
+            }
         }}
     };
-
-    initialized_ = true;
 }
 
+} // namespace
+
 const std::map<std::string, ArgumentDefinition>& CliArgumentDefinitions::get_argument_definitions() {
-    initialize();
-    return argument_definitions_;
+    static const std::map<std::string, ArgumentDefinition> defs = build_argument_definitions();
+    return defs;
 }
 
 const std::vector<CommandDefinition>& CliArgumentDefinitions::get_command_definitions() {
-    initialize();
-    return command_definitions_;
+    static const std::vector<CommandDefinition> cmds = build_command_definitions();
+    return cmds;
 }
 
 const ArgumentDefinition* CliArgumentDefinitions::get_argument_definition(const std::string& name) {
-    initialize();
-    auto it = argument_definitions_.find(name);
-    if (it != argument_definitions_.end()) {
+    const auto& defs = get_argument_definitions();
+    auto it = defs.find(name);
+    if (it != defs.end()) {
         return &it->second;
     }
     return nullptr;
 }
 
 const CommandDefinition* CliArgumentDefinitions::get_command_definition(const std::string& name) {
-    initialize();
-    for (const auto& cmd : command_definitions_) {
+    const auto& cmds = get_command_definitions();
+    for (const auto& cmd : cmds) {
         if (cmd.name == name) {
             return &cmd;
         }

@@ -341,7 +341,7 @@ void DiagLoggerService::config_restore_loop() {
         // port is still open — and that is a timeout the keep-alive handles,
         // not a reconnect. Reconfiguring on it would re-send every mask for a
         // device that never rebooted.
-        if (!diag_->is_open()) {
+        if (!diag_->is_connected()) {
             if (!port_lost) {
                 CFLOG_WARNING("\nDiag port closed; waiting for it to be reopened...", true);
                 port_lost = true;
@@ -670,7 +670,18 @@ bool DiagLoggerService::post_open_setup() {
         }
     }
 
-    // 11. Write .qlc metadata file (non-fatal). Once per session only —
+    // 11. Apply the parsed CFG log/event masks. Keep this after ADPL setup:
+    // prepare() merges the ADPL-required DPL log codes into cfg_commands_,
+    // and setup_adpl() opens its receiver before enabling the data path.
+    // post_open_setup() also runs after a device reboot, so reapply the masks
+    // there to restore the device's logging configuration.
+    CFLOG_INFO("Sending CFG commands...", true);
+    if (!send_cfg_commands()) {
+        CFLOG_WARNING("Error: CFG commands failed.", true);
+        return false;
+    }
+
+    // 12. Write .qlc metadata file (non-fatal). Once per session only —
     // post_open_setup re-runs on reboot recovery, but the .qlc (like the
     // continuous .diag) should not be duplicated.
     if (!qlc_written_) {
@@ -1010,9 +1021,9 @@ bool DiagLoggerService::query_qshrink_guids() {
                                 sized = dresult;   // real file sizes
                             }
                         } else {
-                            CFLOG_INFO("QShrink4 [" + comp + "] FILE_LIST v" +
+                            verbose_log("QShrink4 [" + comp + "] FILE_LIST v" +
                                        std::to_string(version) +
-                                       " - no delayed response (sizes unknown)", true);
+                                       " - no delayed response (sizes unknown)");
                         }
                     }
 
@@ -1051,7 +1062,7 @@ bool DiagLoggerService::query_qshrink_guids() {
                        std::to_string(negotiated_version) + " - " +
                        std::to_string(negotiated_files) + " file(s)", true);
         } else {
-            CFLOG_INFO("QShrink4 [" + comp + "] FILE_LIST - no version accepted (skipped)", true);
+            verbose_log("QShrink4 [" + comp + "] FILE_LIST - no version accepted (skipped)");
         }
     }
 
@@ -1158,9 +1169,9 @@ void DiagLoggerService::download_qshrink_files() {
         qshrink_capturing_.store(true);
 
         // ---- FILE_OPEN: the real fd is in the DELAYED response ----
-        CFLOG_INFO("QShrink4 [" + comp + "] FILE_OPEN guid=" + guid_str + " v" +
+        verbose_log("QShrink4 [" + comp + "] FILE_OPEN guid=" + guid_str + " v" +
                    std::to_string(version) + " (FILE_LIST v" + std::to_string(entry.version) +
-                   ") size=" + std::to_string(entry.file_length) + " bytes", true);
+                   ") size=" + std::to_string(entry.file_length) + " bytes");
         clear_qshrink_queue();
         ByteBuffer open_req = build_qshrink_file_open(entry.peripheral_subcmd, version, entry.guid);
         verbose_log("QShrink4 [" + comp + "] FILE_OPEN req:" + hex_dump(open_req));
@@ -1185,7 +1196,7 @@ void DiagLoggerService::download_qshrink_files() {
             continue;
         }
         uint16_t fd = open_r.file_descriptor;
-        CFLOG_INFO("QShrink4 [" + comp + "] FILE_OPEN ok, fd=" + std::to_string(fd), true);
+        verbose_log("QShrink4 [" + comp + "] FILE_OPEN ok, fd=" + std::to_string(fd));
 
         // ---- FILE_READ: request the whole file; data arrives as DELAYED responses ----
         // The immediate response is a placeholder ack (status 5) and is ignored. The
@@ -1256,8 +1267,8 @@ void DiagLoggerService::download_qshrink_files() {
             CFLOG_ERROR(msg, true);
             continue;
         }
-        CFLOG_INFO("QShrink4 [" + comp + "] FILE_READ ok: " + std::to_string(total_bytes) +
-                   "/" + std::to_string(entry.file_length) + " bytes", true);
+        verbose_log("QShrink4 [" + comp + "] FILE_READ ok: " + std::to_string(total_bytes) +
+                   "/" + std::to_string(entry.file_length) + " bytes");
 
         // Validate + decompress + save
         std::array<uint8_t, 16> file_guid{};

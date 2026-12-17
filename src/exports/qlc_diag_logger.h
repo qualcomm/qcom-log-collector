@@ -13,8 +13,6 @@ extern "C" {
 
 #define QLC_C_ABI_VERSION 1u
 
-typedef struct QlcDiagLoggerHandleOpaque* QlcDiagLoggerHandle;
-
 typedef enum QlcStatus {
     QLC_STATUS_OK = 0,
     QLC_STATUS_INVALID_ARGUMENT = 1,
@@ -22,7 +20,9 @@ typedef enum QlcStatus {
     QLC_STATUS_BUFFER_TOO_SMALL = 3,
     QLC_STATUS_TIMEOUT = 4,
     QLC_STATUS_NOT_READY = 5,
-    QLC_STATUS_INTERNAL_ERROR = 6
+    QLC_STATUS_INTERNAL_ERROR = 6,
+    QLC_STATUS_DEVICE_NOT_FOUND = 7,
+    QLC_STATUS_ALREADY_EXISTS = 8
 } QlcStatus;
 
 /* Values match QC::ProtocolType in exports/Definitions.h. */
@@ -106,6 +106,8 @@ typedef struct QlcDiagLoggerConfig {
     const char* output_path;
     uint32_t baud_rate;
     int32_t duration_seconds;
+    int32_t duration_minutes;
+    int32_t duration_hours;
     uint32_t command_timeout_ms;
     uint8_t verbose;
     uint8_t hdlc_only;
@@ -117,44 +119,31 @@ typedef struct QlcDiagLoggerConfig {
     uint8_t adpl_version;
 } QlcDiagLoggerConfig;
 
+typedef struct SessionSummary {
+    uint64_t session_id;
+    char* log_output_path; size_t log_output_path_capacity;
+    char* data_output_path; size_t data_output_path_capacity;
+} SessionSummary;
+
 typedef struct QlcDiagStats {
     uint64_t rx_packets;
     uint64_t rx_bytes;
     uint64_t tx_packets;
     uint64_t tx_bytes;
     uint32_t frame_errors;
+    SessionSummary session_summary;
 } QlcDiagStats;
 
-QLC_C_API uint32_t qlc_abi_version(void);
-QLC_C_API void qlc_diag_logger_config_init(QlcDiagLoggerConfig* config);
+QLC_C_API uint32_t qlc_version(void);
 QLC_C_API QlcStatus qlc_last_error(char* buffer, size_t capacity, size_t* required_size);
 
-QLC_C_API QlcStatus qlc_device_discovery_start_monitoring(uint32_t wait_ms);
-QLC_C_API QlcStatus qlc_device_discovery_stop_monitoring(void);
-QLC_C_API QlcStatus qlc_device_discovery_is_monitoring(uint8_t* running);
-QLC_C_API QlcStatus qlc_device_discovery_get_devices(
-    QlcDeviceInfo* records, size_t capacity, size_t* written, size_t* required);
-QLC_C_API QlcStatus qlc_device_discovery_get_protocols(
-    QlcProtocolInfo* records, size_t capacity, size_t* written, size_t* required);
+/* Simplified logging API - monitor lifecycle is controlled separately */
+QLC_C_API QlcStatus qlc_start_logging(const QlcDiagLoggerConfig* config);
+QLC_C_API QlcStatus qlc_stop_logging(QlcDiagStats* session_stats);
 
-QLC_C_API QlcDiagLoggerHandle qlc_diag_logger_create(const QlcDiagLoggerConfig* config);
-QLC_C_API void qlc_diag_logger_destroy(QlcDiagLoggerHandle handle);
-QLC_C_API QlcStatus qlc_diag_logger_last_error(
-    QlcDiagLoggerHandle handle, char* buffer, size_t capacity, size_t* required_size);
-QLC_C_API QlcStatus qlc_diag_logger_request_open(QlcDiagLoggerHandle handle, int32_t protocol_type);
-QLC_C_API QlcStatus qlc_diag_logger_request_close(QlcDiagLoggerHandle handle, int32_t protocol_type);
-QLC_C_API QlcStatus qlc_diag_logger_wait_ready(
-    QlcDiagLoggerHandle handle, uint32_t timeout_ms, int32_t protocol_type);
-QLC_C_API QlcStatus qlc_diag_logger_wait_closed(
-    QlcDiagLoggerHandle handle, uint32_t timeout_ms, int32_t protocol_type);
-QLC_C_API QlcStatus qlc_diag_logger_protocol_state(
-    QlcDiagLoggerHandle handle, int32_t protocol_type, int32_t* state);
-QLC_C_API QlcStatus qlc_diag_logger_validate_ready(
-    QlcDiagLoggerHandle handle, uint32_t timeout_ms);
-QLC_C_API QlcStatus qlc_diag_logger_start(QlcDiagLoggerHandle handle);
-QLC_C_API QlcStatus qlc_diag_logger_stop(QlcDiagLoggerHandle handle);
-QLC_C_API QlcStatus qlc_diag_logger_is_running(QlcDiagLoggerHandle handle, uint8_t* running);
-QLC_C_API QlcStatus qlc_diag_logger_stats(QlcDiagLoggerHandle handle, QlcDiagStats* stats);
+QLC_C_API QlcStatus qlc_diag_logger_send_diag_command(
+    const uint8_t* payload, size_t payload_size,
+    uint32_t timeout_ms, uint8_t* response, size_t response_capacity, size_t* response_size);
 
 #ifdef __cplusplus
 }

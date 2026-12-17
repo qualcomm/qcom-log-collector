@@ -119,7 +119,7 @@ bool Adpl::start() {
         }
     }
 
-    if (is_open()) {
+    if (!is_open()) {
        request_open();
     }
     if (!wait_ready(OPEN_TIMEOUT)) {

@@ -53,7 +53,7 @@ typedef void (*usb_monitor_cb_t)(const EUD_DEVICE_INFO *dev_info);
 
 /**
  * @brief EUD logging callback type.
- *        Sends eud logs to QDS
+ *        Sends eud logs to QDS 
  */
 typedef void (*eud_log_cb_t)(const char* message);
 

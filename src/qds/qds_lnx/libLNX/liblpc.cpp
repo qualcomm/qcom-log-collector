@@ -37,7 +37,7 @@ typedef struct aioCbCtx {
     pthread_cond_t cond;
     ULONG   ret;
     PVOID UserData;
-    aioCbCtx() : ret(0), UserData(nullptr) {
+    aioCbCtx() : ret(0), UserData(nullptr) {    
         pthread_mutex_init(&mutex, NULL);
         pthread_cond_init(&cond, NULL);
     }

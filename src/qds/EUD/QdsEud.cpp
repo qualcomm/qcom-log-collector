@@ -515,7 +515,7 @@ VOID QcEud_UnregisterHandle(HANDLE Handle)
 
 VOID QcEud_RemoveByName(PVOID DeviceName)
 {
-    if (!DeviceName || g_hEudLib == EUD_LIB_NULL)
+    if (!DeviceName || g_hEudLib == EUD_LIB_NULL) 
         return;
 
 #ifdef _WIN32

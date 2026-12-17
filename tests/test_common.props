@@ -57,6 +57,12 @@
       <ConformanceMode>false</ConformanceMode>
       <SDLCheck>false</SDLCheck>
     </ClCompile>
+    <!-- EUD support is shared by the Windows and Linux QDS implementations; scandev.cpp calls into it. -->
+    <ClCompile Include="$(SolutionDir)src\qds\EUD\QdsEud.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <ConformanceMode>false</ConformanceMode>
+      <SDLCheck>false</SDLCheck>
+    </ClCompile>
     <ClCompile Include="$(SolutionDir)src\qds\qds_win\QdIoQmi.cpp">
       <WarningLevel>TurnOffAllWarnings</WarningLevel>
       <ConformanceMode>false</ConformanceMode>

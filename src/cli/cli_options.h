@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace QC {
 
@@ -37,6 +38,7 @@ struct CliOptions {
     int recovery_timeout_seconds = 120;
     bool enable_qdss = false;
     bool enable_adpl = false;
+    std::vector<std::string> send_diag_command_raw;
 
     bool has_cfg = false;
     bool has_port = false;

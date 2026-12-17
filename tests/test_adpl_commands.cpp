@@ -76,7 +76,7 @@ TEST(build_disable) {
 // --- Enable response parser tests ---
 
 TEST(parse_enable_response_success) {
-    ByteBuffer payload = { 0x01, 0x05 };  // status=1 (success), version=5
+    ByteBuffer payload = { 0x05, 0x01 };  // version=5, status=1 (success)
     auto resp = parse_adpl_enable_response(payload);
     CHECK(resp.status == 1);
     CHECK(resp.version == 5);
@@ -85,7 +85,7 @@ TEST(parse_enable_response_success) {
 }
 
 TEST(parse_enable_response_failure) {
-    ByteBuffer payload = { 0x00, 0x03 };  // status=0 (fail)
+    ByteBuffer payload = { 0x03, 0x00 };  // version=3, status=0 (fail)
     auto resp = parse_adpl_enable_response(payload);
     CHECK(resp.status == 0);
     CHECK(!resp.ok());
@@ -95,8 +95,8 @@ TEST(parse_enable_response_failure) {
 TEST(parse_enable_response_too_short) {
     ByteBuffer payload = { 0x01 };
     auto resp = parse_adpl_enable_response(payload);
-    CHECK(resp.status == 1);
-    CHECK(resp.version == 0);
+    CHECK(resp.status == 0);
+    CHECK(resp.version == 1);
     CHECK(!resp.ok());  // version 0 is invalid
     PASS("parse_enable_response_too_short");
 }
