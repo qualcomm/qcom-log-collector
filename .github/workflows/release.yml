@@ -148,7 +148,11 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           git add src/version.h
-          git commit -m "Update QLC version to ${VERSION}"
+          if git diff --cached --quiet; then
+            echo "src/version.h already matches version ${VERSION}; skipping version bump commit."
+          else
+            git commit -m "Update QLC version to ${VERSION}"
+          fi
 
       - name: Push release branch
         env:
